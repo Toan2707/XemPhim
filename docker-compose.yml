@@ -1,0 +1,54 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Data Source=/data/cungxem.db
+      DataProtection__KeysPath: /data/keys
+      Turn__Urls__0: turn:${TURN_DOMAIN}:3478?transport=udp
+      Turn__Urls__1: turn:${TURN_DOMAIN}:3478?transport=tcp
+      Turn__Secret: ${TURN_SECRET}
+    volumes:
+      - appdata:/data          # cơ sở dữ liệu + khóa cookie (nhớ sao lưu)
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Máy chủ TURN: chuyển tiếp âm thanh khi hai máy không nối trực tiếp được (4G, mạng công ty...)
+  coturn:
+    image: coturn/coturn:4.6
+    restart: unless-stopped
+    network_mode: host         # cần để mở dải cổng relay
+    command:
+      - -n
+      - --log-file=stdout
+      - --realm=${TURN_DOMAIN}
+      - --fingerprint
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET}
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49200
+      - --external-ip=${PUBLIC_IP}
+      - --no-multicast-peers
+      - --no-cli
+      # Không cho TURN chuyển tiếp vào mạng nội bộ của máy chủ
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+
+volumes:
+  appdata:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập - Cùng xem</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <main class="auth">
+    <form id="form" novalidate>
+      <h1 id="title">Đăng nhập</h1>
+
+      <label id="nameRow" hidden>Tên hiển thị
+        <input type="text" id="name" maxlength="20" autocomplete="nickname" placeholder="Mọi người sẽ thấy tên này">
+      </label>
+      <div class="avatar-row" id="avatarRow" hidden>
+        <div class="avatar-preview" id="preview" aria-hidden="true">?</div>
+        <div>
+          <label class="btn ghost small" style="display:inline-block;cursor:pointer">Chọn ảnh avatar
+            <input type="file" id="avatarFile" accept="image/*" hidden>
+          </label>
+          <button class="btn ghost small" type="button" id="avatarClear" hidden>Bỏ ảnh</button>
+          <p class="hint">Không bắt buộc. Bạn có thể đổi sau trong phòng.</p>
+        </div>
+      </div>
+
+      <label>Email
+        <input type="email" id="email" autocomplete="email" required>
+      </label>
+      <label>Mật khẩu
+        <input type="password" id="password" autocomplete="current-password" required>
+      </label>
+
+      <p class="error" id="error" role="alert"></p>
+      <button class="btn" type="submit" id="submitBtn">Đăng nhập</button>
+
+      <p class="switch" id="switchText">Chưa có tài khoản?
+        <button type="button" id="switchBtn">Tạo tài khoản</button>
+      </p>
+      <p class="switch"><a href="/">Về trang chủ</a></p>
+    </form>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let registering = false;
+    let avatar = '';   // data URL đã thu nhỏ, trống nếu không chọn
+
+    function renderPreview() {
+      const p = $('preview');
+      if (avatar) {
+        p.style.backgroundImage = 'url("' + avatar + '")';
+        p.textContent = '';
+      } else {
+        p.style.backgroundImage = '';
+        p.textContent = ($('name').value.trim().charAt(0) || '?').toUpperCase();
+      }
+      $('avatarClear').hidden = !avatar;
+    }
+    $('name').addEventListener('input', renderPreview);
+
+    // Cắt vuông, thu về 128x128 ngay trên trình duyệt
+    $('avatarFile').addEventListener('change', async e => {
+      const f = e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      try {
+        const bmp = await createImageBitmap(f);
+        const size = 128;
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = size;
+        const s = Math.min(bmp.width, bmp.height);
+        cv.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, size, size);
+        avatar = cv.toDataURL('image/jpeg', 0.82);
+        $('error').textContent = '';
+        renderPreview();
+      } catch {
+        $('error').textContent = 'Không đọc được ảnh này. Hãy thử file JPG hoặc PNG.';
+      }
+    });
+    $('avatarClear').addEventListener('click', () => { avatar = ''; renderPreview(); });
+
+    // Chỉ cho quay lại các đường dẫn trong chính trang này
+    const raw = new URLSearchParams(location.search).get('next') || '/';
+    const next = raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\') ? raw : '/';
+
+    function setMode(reg) {
+      registering = reg;
+      $('title').textContent = reg ? 'Tạo tài khoản' : 'Đăng nhập';
+      $('submitBtn').textContent = reg ? 'Tạo tài khoản' : 'Đăng nhập';
+      $('nameRow').hidden = !reg;
+      $('avatarRow').hidden = !reg;
+      renderPreview();
+      $('password').autocomplete = reg ? 'new-password' : 'current-password';
+      $('switchText').firstChild.textContent = reg ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? ';
+      $('switchBtn').textContent = reg ? 'Đăng nhập' : 'Tạo tài khoản';
+      $('error').textContent = '';
+    }
+    $('switchBtn').addEventListener('click', () => setMode(!registering));
+
+    // Đã đăng nhập sẵn thì đi tiếp luôn
+    fetch('/api/auth/me').then(r => { if (r.ok) location.replace(next); }).catch(() => {});
+
+    $('form').addEventListener('submit', async e => {
+      e.preventDefault();
+      $('error').textContent = '';
+
+      const body = { email: $('email').value.trim(), password: $('password').value };
+      if (registering) { body.displayName = $('name').value.trim(); body.avatar = avatar; }
+      if (!body.email || !body.password) {
+        $('error').textContent = 'Hãy nhập email và mật khẩu.';
+        return;
+      }
+
+      $('submitBtn').disabled = true;
+      try {
+        const res = await fetch(registering ? '/api/auth/register' : '/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (res.ok) { location.href = next; return; }
+        const data = await res.json().catch(() => ({}));
+        $('error').textContent = data.error || 'Có lỗi xảy ra. Hãy thử lại.';
+      } catch {
+        $('error').textContent = 'Không kết nối được máy chủ.';
+      } finally {
+        $('submitBtn').disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

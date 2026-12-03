@@ -1,0 +1,10 @@
+# Caddy tự xin và gia hạn chứng chỉ HTTPS (Let's Encrypt). Chỉ cần DNS trỏ đúng về máy chủ.
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	# Cho phép trang này dùng micro (mặc định vẫn hỏi người dùng)
+	header Permissions-Policy "microphone=(self)"
+
+	# SignalR (WebSocket) được Caddy chuyển tiếp tự động
+	reverse_proxy app:8080
+}

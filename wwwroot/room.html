@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phòng xem chung</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+
+  <!-- Bấm "Vào phòng" cũng là thao tác người dùng, giúp trình duyệt cho phép tự phát video sau đó -->
+  <div class="gate" id="gate">
+    <form id="gateForm">
+      <h2>Vào phòng</h2>
+      <p id="gateMsg">Đang kiểm tra tài khoản…</p>
+      <button class="btn" type="submit" id="gateBtn" disabled>Vào phòng</button>
+    </form>
+  </div>
+
+  <div class="app" id="app" hidden>
+    <header class="top">
+      <a class="brand" href="/">Cùng xem</a>
+      <div class="code">Phòng <b id="roomCode"></b>
+        <button class="btn ghost small" id="copyBtn" type="button">Sao chép link</button>
+      </div>
+      <div class="status" id="status">Đang kết nối</div>
+      <button class="btn ghost small" id="logoutBtn" type="button">Đăng xuất</button>
+    </header>
+
+    <main class="layout">
+      <section class="stage">
+        <form class="url-form" id="urlForm">
+          <input type="text" id="urlInput" placeholder="Dán link YouTube, .mp4, .webm hoặc .m3u8" autocomplete="off" aria-label="Link video">
+          <button class="btn" type="submit">Phát</button>
+        </form>
+
+        <div class="player" id="playerBox">
+          <div class="empty"><b>Chưa có video</b><span>Dán link vào ô phía trên để cả phòng cùng xem.</span></div>
+        </div>
+
+        <div class="toast" id="toast" aria-live="polite"></div>
+
+        <!-- Góc nhân vật -->
+        <section class="lounge" aria-label="Góc nhân vật">
+          <div class="lounge-bar">
+            <button class="btn ghost small" id="loungeToggle" type="button" aria-expanded="true">Thu nhỏ góc nhân vật</button>
+            <button class="btn ghost small mic-btn" id="micBtn" type="button" aria-pressed="false">Bật mic</button>
+            <div class="emotes" id="emotes"></div>
+            <label class="btn ghost small avatar-pick">Đổi avatar
+              <input type="file" id="avatarFile" accept="image/*" hidden>
+            </label>
+          </div>
+          <div class="floor" id="floor" tabindex="0"
+               aria-label="Sàn nhà. Bấm vào để di chuyển nhân vật, hoặc dùng phím mũi tên trái phải."></div>
+        </section>
+      </section>
+
+      <aside class="side">
+        <div class="users" id="users"></div>
+        <div class="chat">
+          <ul class="messages" id="messages"></ul>
+          <form id="chatForm">
+            <input type="text" id="chatInput" maxlength="300" placeholder="Nhắn gì đó..." autocomplete="off" aria-label="Tin nhắn">
+            <button class="btn" type="submit">Gửi</button>
+          </form>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script src="/js/room.js"></script>
+</body>
+</html>

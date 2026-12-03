@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cùng xem</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <div class="userbar" id="userbar"></div>
+  <main class="home">
+    <section>
+      <h1>Cùng xem</h1>
+      <p class="lead">Mỗi người tự phát video trên máy mình, cả phòng tua và dừng cùng lúc. Không cần share màn hình.</p>
+
+      <div class="actions">
+        <button class="btn" id="createBtn">Tạo phòng mới</button>
+        <form class="join" id="joinForm">
+          <input type="text" id="codeInput" placeholder="Dán mã hoặc link phòng" autocomplete="off" aria-label="Mã phòng">
+          <button class="btn ghost" type="submit">Vào</button>
+        </form>
+        <p class="hint" id="err" role="alert"></p>
+      </div>
+    </section>
+
+    <!-- Tranh minh họa: hai người ngồi sofa xem phim (sau này sẽ là góc nhân vật avatar) -->
+    <figure style="margin:0">
+      <svg viewBox="0 0 480 360" role="img" aria-label="Hai người ngồi trên sofa xem phim">
+        <rect x="60" y="30" width="360" height="190" rx="14" fill="#2a2036"/>
+        <rect x="74" y="44" width="332" height="162" rx="8" fill="#ffc66b" opacity=".92"/>
+        <polygon points="225,100 225,150 265,125" fill="#2b1d05"/>
+        <circle cx="190" cy="262" r="38" fill="#f58fa6"/>
+        <circle cx="290" cy="262" r="38" fill="#8fd3f5"/>
+        <rect x="150" y="292" width="80" height="40" rx="18" fill="#f58fa6" opacity=".8"/>
+        <rect x="250" y="292" width="80" height="40" rx="18" fill="#8fd3f5" opacity=".8"/>
+        <rect x="70" y="300" width="340" height="52" rx="22" fill="#4a3a5e"/>
+        <rect x="50" y="280" width="46" height="72" rx="20" fill="#362a45"/>
+        <rect x="384" y="280" width="46" height="72" rx="20" fill="#362a45"/>
+      </svg>
+    </figure>
+  </main>
+
+  <script>
+    const err = document.getElementById('err');
+
+    // Góc trên bên phải: trạng thái tài khoản
+    (async () => {
+      const bar = document.getElementById('userbar');
+      try {
+        const r = await fetch('/api/auth/me');
+        if (r.ok) {
+          const me = await r.json();
+          const name = document.createElement('span');
+          name.textContent = me.displayName;
+          const out = document.createElement('button');
+          out.className = 'btn ghost small';
+          out.textContent = 'Đăng xuất';
+          out.addEventListener('click', async () => {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            location.reload();
+          });
+          bar.append(name, out);
+        } else {
+          const a = document.createElement('a');
+          a.href = '/login.html';
+          a.textContent = 'Đăng nhập / Tạo tài khoản';
+          bar.append(a);
+        }
+      } catch { /* bỏ qua */ }
+    })();
+
+    document.getElementById('createBtn').addEventListener('click', () => {
+      // Bỏ các ký tự dễ nhầm (0/O, 1/l/I)
+      const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+      const bytes = crypto.getRandomValues(new Uint8Array(6));
+      const id = Array.from(bytes, b => abc[b % abc.length]).join('');
+      location.href = '/room/' + id;
+    });
+
+    document.getElementById('joinForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const raw = document.getElementById('codeInput').value.trim();
+      const id = raw.split(/[/?#]/).filter(Boolean).pop() || '';
+      if (!/^[A-Za-z0-9_-]{3,32}$/.test(id)) {
+        err.textContent = 'Mã phòng chưa đúng. Hãy dán lại mã hoặc link bạn được gửi.';
+        return;
+      }
+      location.href = '/room/' + id;
+    });
+  </script>
+</body>
+</html>
